@@ -1,0 +1,13 @@
+from pathlib import Path
+from skimage import io
+
+source = Path("/Users/mayukhabommaraju/Desktop/pH2AV project/AB exp pH2AV images")
+output = source / "png copies"
+output.mkdir(exist_ok=True)
+
+for tif in source.glob("*.tif"):
+    image = io.imread(tif)[..., :3]
+    png = output / (tif.stem + ".png")
+    io.imsave(png, image, check_contrast=False)
+    print(png.name, round(png.stat().st_size / 1e6, 1), "MB")
+    
