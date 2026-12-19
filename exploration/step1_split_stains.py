@@ -7,11 +7,14 @@ DAB (brown) marks pH2Av             -> later used for POSITIVE cells.
 Setup (once, in your terminal):
     pip install scikit-image matplotlib
 """
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
 import matplotlib.pyplot as plt
 from skimage import io
 from skimage.color import rgb2hed
 
-IMAGE_PATH = "AB pH2AV 08 100x.tif"  # <- change this to one of your image files
+IMAGE_PATH = REPO / "data/raw/AB pH2AV 08 100x.tif"  # <- change this to one of your image files
 
 # Load the image
 image = io.imread(IMAGE_PATH)

@@ -1,13 +1,19 @@
-import csv
+"""
+Step 4: Find every nucleus (TOTAL cells), then check each one for
+pH2Av puncta (POSITIVE cells).
+
+Uses the "all stain" map from step 2, then looks for round blobs the size of
+a Kenyon cell nucleus. Saves a picture with a circle on every nucleus found,
+so you can check what was counted and what was missed.
+"""
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")  # save check images without opening windows
-import matplotlib.pyplot as plt
+REPO = Path(__file__).resolve().parents[1]
 import numpy as np
+import matplotlib.pyplot as plt
 from skimage import io, filters, feature, morphology
 
-IMAGE_FOLDER = "/Users/mayukhabommaraju/Desktop/pH2AV project/AB exp pH2AV images"
+IMAGE_PATH = REPO / "data/png/AB pH2AV 05 100x.png"  # <- change to any of your images
 
 # --- Settings you may tune ---------------------------------------------------
 # Blob size, in pixels. A nucleus here is ~35-45 px across at 100x.
@@ -24,7 +30,7 @@ MIN_CONTRAST = 0.02
 MIN_SHARPNESS = 0.001
 # How strongly a pH2Av punctum must stand out for a nucleus to be positive.
 # Raise it to be stricter (fewer positives); lower it to be more lenient.
-# 0.089 was tuned against hand counts of images 04 and 05.
+# 0.089 was tuned against your hand counts of images 4 and 5.
 MIN_PUNCTA = 0.089
 
 # --- Stain separation (same as step 2) --------------------------------------
@@ -79,7 +85,6 @@ def find_nuclei(all_stain):
     return blobs[sharp]
 
 
-
 # --- Check each nucleus for pH2Av ---------------------------------------------
 def is_positive(dab_map, nuclei):
     # "Top-hat" keeps only small spots that are darker than their immediate
@@ -95,64 +100,33 @@ def is_positive(dab_map, nuclei):
                   slice(max(c0 - box, 0), c0 + box + 1))
         # Pixels inside this nucleus's circle
         inside = (rows[window] - r) ** 2 + (cols[window] - c) ** 2 <= radius ** 2
-        positive.append(puncta[window][inside].max() > MIN_PUNCTA)
-    return np.array(positive, dtype=bool)
+        strongest_punctum = puncta[window][inside].max()
+        positive.append(strongest_punctum > MIN_PUNCTA)
+    return np.array(positive)
 
 
-# --- Run on one image --------------------------------------------------------
-def analyze(image_path, check_folder):
-    image = io.imread(image_path)[..., :3]
-    all_stain, dab_map = separate(image)
-    nuclei = find_nuclei(all_stain)
-    positive = is_positive(dab_map, nuclei)
+image = io.imread(IMAGE_PATH)[..., :3]
+all_stain, dab_map = separate(image)
+nuclei = find_nuclei(all_stain)
+positive = is_positive(dab_map, nuclei)
 
-    total = len(nuclei)
-    n_pos = int(positive.sum())
-    percent = 100 * n_pos / total if total else 0
+total = len(nuclei)
+n_pos = int(positive.sum())
+percent = 100 * n_pos / total if total else 0
+print(f"Total cells: {total}  Positive: {n_pos}  Percent: {percent:.1f}%")
 
-    # Check image: magenta = positive, cyan = negative
-    fig, ax = plt.subplots(figsize=(15, 10))
-    ax.imshow(image)
-    for (row, col, size), pos in zip(nuclei, positive):
-        ax.add_patch(plt.Circle((col, row), size * 1.41, fill=False,
-                                color="magenta" if pos else "cyan",
-                                linewidth=1.5 if pos else 0.8))
-    ax.set_title(f"{image_path.name}: {n_pos} positive / {total} total "
-                 f"({percent:.1f}%)")
-    ax.axis("off")
-    plt.tight_layout()
-    plt.savefig(check_folder / f"{image_path.stem}_check.png", dpi=150)
-    plt.close(fig)
-
-    return n_pos, total, percent
-
-
-# --- Run on the whole folder -------------------------------------------------
-def main():
-    folder = Path(IMAGE_FOLDER)
-    results_folder = folder / "results"
-    check_folder = results_folder / "check images"
-    check_folder.mkdir(parents=True, exist_ok=True)
-
-    images = sorted(p for p in folder.iterdir()
-                    if p.suffix.lower() in (".tif", ".tiff", ".png"))
-    if not images:
-        print("No .tif or .png images found in", folder)
-        return
-
-    csv_path = results_folder / "pH2Av_counts.csv"
-    with open(csv_path, "w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["image", "positive_cells", "total_cells",
-                         "percent_positive"])
-        for image_path in images:
-            n_pos, total, percent = analyze(image_path, check_folder)
-            writer.writerow([image_path.stem, n_pos, total, round(percent, 1)])
-            print(f"{image_path.name}: {n_pos} / {total} = {percent:.1f}%")
-
-    print("\nSaved CSV:", csv_path)
-    print("Saved check images in:", check_folder)
-
-
-if __name__ == "__main__":
-    main()
+# Check image: magenta = positive, cyan = negative
+fig, ax = plt.subplots(figsize=(15, 10))
+ax.imshow(image)
+for (row, col, size), pos in zip(nuclei, positive):
+    ax.add_patch(plt.Circle((col, row), size * 1.41, fill=False,
+                            color="magenta" if pos else "cyan",
+                            linewidth=1.5 if pos else 0.8))
+ax.set_title(f"{IMAGE_PATH.name}: {n_pos} positive / {total} total ({percent:.1f}%)")
+ax.axis("off")
+plt.tight_layout()
+(REPO / "results").mkdir(exist_ok=True)
+out = REPO / "results" / f"{IMAGE_PATH.stem}_positive.png"
+plt.savefig(out, dpi=150)
+print("Saved check image:", out)
+plt.show()

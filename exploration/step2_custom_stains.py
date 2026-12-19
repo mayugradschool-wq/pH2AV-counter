@@ -9,11 +9,14 @@ Colors were measured from your 5 example images:
   - negative nuclei (lavender) absorb green and blue about equally
   - positive puncta (magenta/brown) absorb green much more than blue
 """
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
 import numpy as np
 import matplotlib.pyplot as plt
 from skimage import io
 
-IMAGE_PATH = "AB pH2AV 08 100x.png"  # <- change to any of your images
+IMAGE_PATH = REPO / "data/png/AB pH2AV 08 100x.png"  # <- change to any of your images
 
 # Your stain colors, as "how much red, green, blue light each stain absorbs"
 HEMATOXYLIN = np.array([0.19, 0.42, 0.39])  # lavender nuclei

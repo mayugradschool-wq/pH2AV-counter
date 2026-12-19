@@ -5,11 +5,14 @@ Uses the "all stain" map from step 2, then looks for round blobs the size of
 a Kenyon cell nucleus. Saves a picture with a circle on every nucleus found,
 so you can check what was counted and what was missed.
 """
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
 import numpy as np
 import matplotlib.pyplot as plt
 from skimage import io, filters, feature
 
-IMAGE_PATH = "AB pH2AV 05 100x.png"  # <- change to any of your images
+IMAGE_PATH = REPO / "data/png/AB pH2AV 05 100x.png"  # <- change to any of your images
 
 # --- Settings you may tune ---------------------------------------------------
 # Blob size, in pixels. A nucleus here is ~35-45 px across at 100x.
@@ -88,10 +91,11 @@ ax.imshow(image)
 for row, col, size in nuclei:
     ax.add_patch(plt.Circle((col, row), size * 1.41, fill=False,
                             color="cyan", linewidth=0.8))
-ax.set_title(f"{IMAGE_PATH}: {len(nuclei)} nuclei")
+ax.set_title(f"{IMAGE_PATH.name}: {len(nuclei)} nuclei")
 ax.axis("off")
 plt.tight_layout()
-out = IMAGE_PATH.replace(".png", "_nuclei.png")
+(REPO / "results").mkdir(exist_ok=True)
+out = REPO / "results" / f"{IMAGE_PATH.stem}_nuclei.png"
 plt.savefig(out, dpi=150)
 print("Saved check image:", out)
 plt.show()
